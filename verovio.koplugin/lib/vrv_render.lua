@@ -10,11 +10,24 @@ sans découpage.
 Pour brancher plus tard un post-traitement (SVG aplati, PDF...), modifier seulement ce module
 et incrémenter FORMAT_VERSION (fait partie de la clé de cache).
 
+Post-traitement des pages SVG (FINITION.md, section 2) : police des textes.
+Verovio place chaque syllabe dans son propre <text>, à une abscisse calculée avec les métriques
+de Times (data/text/Times.xml) et déclare font-family="Times, serif". crengine dessine ces textes
+avec ses propres polices (lunasvgTextToPathsHelper, crengine/src/lvimg.cpp:2019-2072, crengine
+a459d92) : il cherche les familles du SVG puis la police du nœud <img>. Sans police "Times", c'est
+la police par défaut (Noto Serif) qui sert, environ 20 % plus large : mots et syllabes se touchent.
+On met donc en tête FreeSerif (GNU FreeFont, dessin et chasses de Times : écart médian 0,2 %),
+livrée avec KOReader (fonts/freefont/) et déjà enregistrée dans crengine
+(CreDocument:engineInit, frontend/document/credocument.lua:119-129). Aucun réglage de
+l'utilisateur n'est modifié, aucune police n'est ajoutée.
+Essayé sans effet : xml:space="preserve" et white-space:pre sur <text> (il n'y a pas d'espace
+dans les syllabes, chacune est positionnée seule).
+
 Module pur (io standard seulement), testé par spec/vrv_render_spec.lua.
 --]]
 local M = {}
 
-M.FORMAT_VERSION = "xhtml-svg-1"
+M.FORMAT_VERSION = "xhtml-svg-2" -- 2 : police FreeSerif pour les textes (postprocessSvg)
 M.DOC_NAME = "score.html"
 
 local function xmlEscape(s)
@@ -56,10 +69,43 @@ function M.xhtml(pages, title)
     return table.concat(out, "\n") .. "\n"
 end
 
+M.TEXT_FONT = "FreeSerif"
+
+--- Post-traitement d'une page SVG : met M.TEXT_FONT en tête de chaque font-family qui nomme Times
+-- (le <svg class="definition-scale"> de Verovio porte font-family="Times, serif").
+-- @treturn string svg, number nombre de remplacements
+function M.postprocessSvg(svg)
+    local n = 0
+    local out = svg:gsub('font%-family="([^"]*)"', function(families)
+        if families:find(M.TEXT_FONT, 1, true) or not families:find("Times", 1, true) then return nil end
+        n = n + 1
+        return 'font-family="' .. M.TEXT_FONT .. ", " .. families .. '"'
+    end)
+    return out, n
+end
+
+local function postprocessFile(path)
+    local f, err = io.open(path, "r")
+    if not f then return nil, err end
+    local s = f:read("*a")
+    f:close()
+    local out, n = M.postprocessSvg(s)
+    if n == 0 then return true end
+    f, err = io.open(path, "w")
+    if not f then return nil, err end
+    f:write(out)
+    f:close()
+    return true
+end
+
 --- Construit le document affichable dans `dir` à partir des pages SVG produites par Verovio.
 -- @treturn string|nil chemin du document, ou nil + message d'erreur
 function M.build(dir, pages, title)
     if not pages or #pages == 0 then return nil, "aucune page SVG" end
+    for _, p in ipairs(pages) do
+        local ok, err = postprocessFile(p)
+        if not ok then return nil, err end
+    end
     local path = dir .. "/" .. M.DOC_NAME
     local f, err = io.open(path, "w")
     if not f then return nil, err end

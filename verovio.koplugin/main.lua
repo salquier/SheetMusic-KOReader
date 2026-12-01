@@ -48,7 +48,7 @@ Corrections, uniquement par événements (aucun monkey-patch) :
  - onPathChanged (envoyé par FileManager:init et FileChooser:changeToPath, filemanager.lua:434,
    filechooser.lua:374) : si le gestionnaire s'ouvre dans le cache, il est redirigé vers le dossier
    de la source, curseur sur la source, et "lastdir" est corrigé.
- - onCloseDocument (ReaderUI:onClose, readerui.lua:885) : dernière page lue mémorisée par source
+ - onCloseDocument (ReaderUI:onClose, readerui.lua:887) : dernière page lue mémorisée par source
    (lib/vrv_position.lua), restaurée à l'ouverture suivante, même après regravure ou vidage du cache.
 
 Purge du cache (FINITION.md, section 3, lib/vrv_purge.lua)

@@ -51,6 +51,7 @@ local Cmdline = require("lib/vrv_cmdline")
 local Job = require("lib/vrv_job")
 local Render = require("lib/vrv_render")
 local Settings = require("lib/vrv_settings")
+local Stderr = require("lib/vrv_stderr")
 
 local PROVIDER_KEY = "verovio"
 local PROVIDER_NAME = _("Verovio (partitions)")
@@ -192,6 +193,7 @@ function Verovio:openScore(file, goto_page)
     local summary
     if doc then
         logger.info("Verovio: cache", dir)
+        summary = Stderr.summary(Stderr.parse(Job.readFile(dir .. "/verovio.log")))
     else
         util.makePath(self.cache_dir)
         local name = select(2, util.splitFilePathName(file))
@@ -269,7 +271,7 @@ function Verovio:spin(title, value, vmin, vmax, step, apply)
         title_text = title,
         value = value, value_min = vmin, value_max = vmax,
         value_step = step, value_hold_step = step * 5,
-        default_value = nil,
+        precision = "%d",
         callback = function(spin) apply(spin.value) end,
     })
 end
@@ -322,7 +324,8 @@ function Verovio:addToMainMenu(menu_items)
             },
             {
                 text_func = function()
-                    return T(_("Transposition : %1 demi-ton(s)"), Settings.formatTranspose(self:readSettings().transpose))
+                    local t = Settings.formatTranspose(self:readSettings().transpose)
+                    return T(_("Transposition : %1 demi-ton(s)"), t)
                 end,
                 keep_menu_open = true,
                 callback = function(tmi)

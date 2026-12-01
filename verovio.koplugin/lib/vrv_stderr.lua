@@ -15,6 +15,8 @@ M.KNOWN = {
       text = "ABC multi-voix non supporté par Verovio : les voix sont mises bout à bout sur une portée." },
     { pattern = "No key signature in data",
       text = "Pas d'armure dans le fichier : la transposition suppose do majeur." },
+    { pattern = "Justification is highly compressed",
+      text = "Mise en page très serrée : essayez une échelle plus petite." },
 }
 
 --- Retourne { warnings = {...}, errors = {...}, outputs = {...}, other = {...} }.
@@ -40,6 +42,9 @@ function M.parse(text)
 end
 
 --- Message court pour l'utilisateur (nil si rien à signaler).
+-- Seuls les avertissements connus (M.KNOWN) et les erreurs déclenchent un message : les autres
+-- (champ ABC ignoré, détails de justification...) restent dans le journal, sinon l'utilisateur
+-- verrait une notice à chaque ouverture.
 function M.summary(r)
     local lines, seen, n_other = {}, {}, 0
     for _, w in ipairs(r.warnings) do
@@ -55,13 +60,13 @@ function M.summary(r)
         end
         if not known then n_other = n_other + 1 end
     end
-    if n_other > 0 then
-        table.insert(lines, string.format("%d autre(s) avertissement(s) de Verovio.", n_other))
-    end
     if #r.errors > 0 then
         table.insert(lines, string.format("%d erreur(s) de Verovio.", #r.errors))
     end
     if #lines == 0 then return nil end
+    if n_other > 0 then
+        table.insert(lines, string.format("(+ %d autre(s) avertissement(s) dans le journal)", n_other))
+    end
     return table.concat(lines, "\n")
 end
 

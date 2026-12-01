@@ -66,4 +66,25 @@ function M.dirName(src, opts)
     return base .. "-" .. M.hash(M.keyString(src, opts))
 end
 
+--- Dossier d'entrée de cache qui contient `path` ("<cache_dir>/<entrée>"), ou nil si `path` n'est
+-- pas dans le cache. `path` peut être l'entrée elle-même ou un fichier de l'entrée.
+-- Sert à retrouver le fichier source (source.txt) depuis un chemin du cache (main.lua).
+function M.entryDir(path, cache_dir)
+    if not path or not cache_dir or cache_dir == "" then return nil end
+    cache_dir = cache_dir:gsub("/+$", "")
+    path = path:gsub("/+$", "")
+    if path:sub(1, #cache_dir + 1) ~= cache_dir .. "/" then return nil end
+    local entry = path:sub(#cache_dir + 2):match("^([^/]+)")
+    if not entry then return nil end
+    return cache_dir .. "/" .. entry
+end
+
+--- `path` est-il le dossier de cache ou un chemin dedans ?
+function M.isInside(path, cache_dir)
+    if not path or not cache_dir or cache_dir == "" then return false end
+    cache_dir = cache_dir:gsub("/+$", "")
+    path = path:gsub("/+$", "")
+    return path == cache_dir or path:sub(1, #cache_dir + 1) == cache_dir .. "/"
+end
+
 return M

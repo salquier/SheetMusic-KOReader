@@ -32,6 +32,23 @@ Lecteur
  - ReaderUI:getCurrentPage()                                                  readerui.lua:1009
  - DataStorage:getDataDir()                                                   datastorage.lua
  - self.path (dossier du plugin) fourni par PluginLoader                      frontend/pluginloader.lua:248
+
+Historique, dernier document, dossier de retour (FINITION.md, section 1). Le lecteur ouvre
+<cache>/<entrée>/score.html ; KOReader enregistrerait ce chemin à trois endroits :
+ - ReadHistory:addItem(file) dans ReaderUI:init, avant ReaderReady            readerui.lua:511
+   => G_reader_settings "lastfile" (ReadHistory:_flush -> ensureLastFile)    readhistory.lua:89-157
+ - ReaderUI:onHome / menu "gestionnaire de fichiers" / fin de livre : showFileManager(document.file)
+   readerui.lua:935-940, readermenu.lua:69-73, readerstatus.lua:169-173
+   => FileManager:showFiles enregistre "lastdir" = dossier de cache          filemanager.lua:1320-1321
+Corrections, uniquement par événements (aucun monkey-patch) :
+ - onReaderReady : l'entrée du cache est retirée de l'historique (ReadHistory:removeItemByPath,
+   readhistory.lua:298) et remplacée par la source (ReadHistory:addItem, readhistory.lua:316), qui
+   recalcule "lastfile". Même principe que newsdownloader (plugins/newsdownloader.koplugin/main.lua:1423).
+ - onPathChanged (envoyé par FileManager:init et FileChooser:changeToPath, filemanager.lua:434,
+   filechooser.lua:374) : si le gestionnaire s'ouvre dans le cache, il est redirigé vers le dossier
+   de la source, curseur sur la source, et "lastdir" est corrigé.
+ - onCloseDocument (ReaderUI:onClose, readerui.lua:885) : dernière page lue mémorisée par source
+   (lib/vrv_position.lua), restaurée à l'ouverture suivante, même après regravure ou vidage du cache.
 --]]
 local DataStorage = require("datastorage")
 local DocumentRegistry = require("document/documentregistry")
@@ -43,12 +60,14 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local util = require("util")
+local ffiUtil = require("ffi/util")
 local _ = require("gettext")
-local T = require("ffi/util").template
+local T = ffiUtil.template
 
 local Cache = require("lib/vrv_cache")
 local Cmdline = require("lib/vrv_cmdline")
 local Job = require("lib/vrv_job")
+local Position = require("lib/vrv_position")
 local Render = require("lib/vrv_render")
 local Settings = require("lib/vrv_settings")
 local Stderr = require("lib/vrv_stderr")
@@ -81,6 +100,8 @@ if not DocumentRegistry.known_providers[PROVIDER_KEY] then
 end
 
 local verovio_version_cache -- mémoïsé pour la session
+local positions_store -- LuaSettings des dernières pages lues, ouvert à la première utilisation
+local history_cleaned -- nettoyage de l'historique fait une fois par session
 
 local Verovio = WidgetContainer:extend{
     name = PROVIDER_KEY,
@@ -91,6 +112,10 @@ function Verovio:init()
     self.bin = self.path .. "/bin/verovio"
     self.data = self.path .. "/data"
     self.cache_dir = DataStorage:getDataDir() .. "/cache/verovio"
+    -- Chemin réel : les chemins du lecteur et du gestionnaire de fichiers passent par realpath
+    -- (ReadHistory, FileManager:showFiles). Le dossier peut ne pas encore exister.
+    self.cache_dir_real = ffiUtil.realpath(DataStorage:getDataDir()) and
+        (ffiUtil.realpath(DataStorage:getDataDir()) .. "/cache/verovio") or self.cache_dir
     self.bin_error = self:checkBinary()
     if self.bin_error then
         logger.warn("Verovio:", self.bin_error)
@@ -98,6 +123,25 @@ function Verovio:init()
     if self.ui and self.ui.menu then
         self.ui.menu:registerToMainMenu(self)
     end
+    if not history_cleaned then
+        history_cleaned = true
+        self:cleanHistory()
+    end
+end
+
+--- Retire de l'historique les entrées qui pointent dans le cache (laissées par la version MVP du
+-- plugin, ou par une ouverture directe d'un score.html). ReadHistory:removeItemByPath recalcule
+-- "lastfile" (readhistory.lua:298, _flush -> ensureLastFile).
+function Verovio:cleanHistory()
+    local ReadHistory = require("readhistory")
+    local stale = {}
+    for __, item in ipairs(ReadHistory.hist) do
+        if self:isCachePath(item.file) then table.insert(stale, item.file) end
+    end
+    for __, file in ipairs(stale) do
+        ReadHistory:removeItemByPath(file)
+    end
+    if #stale > 0 then logger.info("Verovio: entrées du cache retirées de l'historique :", #stale) end
 end
 
 --- nil si tout va bien, sinon un message clair (affiché à l'ouverture d'une partition).
@@ -155,10 +199,70 @@ end
 function Verovio:currentScoreSource()
     local doc = self.ui and self.ui.document
     if not doc or not doc.file then return end
-    if doc.file:sub(1, #self.cache_dir + 1) ~= self.cache_dir .. "/" then return end
-    local dir = doc.file:match("^(.*)/[^/]+$")
-    local src = dir and Job.readFile(dir .. "/source.txt")
-    return src
+    return self:sourceOfCachePath(doc.file)
+end
+
+--- Fichier source d'un chemin du cache (entrée ou fichier d'une entrée), sinon nil.
+function Verovio:sourceOfCachePath(path)
+    local entry = Cache.entryDir(path, self.cache_dir) or Cache.entryDir(path, self.cache_dir_real)
+    return entry and Job.readFile(entry .. "/source.txt")
+end
+
+function Verovio:isCachePath(path)
+    return Cache.isInside(path, self.cache_dir) or Cache.isInside(path, self.cache_dir_real)
+end
+
+--- Historique et "lastfile" : la source remplace le document du cache (voir l'en-tête).
+function Verovio:onReaderReady()
+    local doc = self.ui and self.ui.document
+    local src = self:currentScoreSource()
+    if not src then return end
+    local ReadHistory = require("readhistory")
+    ReadHistory:removeItemByPath(ffiUtil.realpath(doc.file) or doc.file)
+    if lfs.attributes(src, "mode") == "file" then
+        ReadHistory:addItem(src) -- en tête de l'historique, recalcule "lastfile"
+    end
+end
+
+--- Le gestionnaire de fichiers s'ouvre dans le cache (retour depuis une partition) : on le
+-- renvoie dans le dossier de la source.
+function Verovio:onPathChanged(path)
+    local fc = self.ui and self.ui.file_chooser
+    if not fc or self.ui.document or not self:isCachePath(path) then return end
+    local src = self:sourceOfCachePath(path)
+    if not src then
+        local last = G_reader_settings:readSetting("lastfile")
+        if last and not self:isCachePath(last) then src = last end
+    end
+    local dir = src and src:match("^(.*)/[^/]*$")
+    if not dir or lfs.attributes(dir, "mode") ~= "directory" then
+        dir = require("apps/filemanager/filemanagerutil").getDefaultDir()
+        src = nil
+    end
+    UIManager:nextTick(function()
+        if self.ui.file_chooser ~= fc then return end -- gestionnaire refermé entre-temps
+        G_reader_settings:saveSetting("lastdir", dir)
+        fc:changeToPath(dir, src)
+    end)
+end
+
+local function positionsStore()
+    if not positions_store then
+        local LuaSettings = require("luasettings")
+        positions_store = LuaSettings:open(DataStorage:getSettingsDir() .. "/verovio.lua")
+    end
+    return positions_store
+end
+
+--- Mémorise la dernière page lue de la partition qu'on ferme (par fichier source).
+function Verovio:onCloseDocument()
+    local src = self:currentScoreSource()
+    if not src then return end
+    local page = self.ui:getCurrentPage()
+    local pages = self.ui.document:getPageCount()
+    local store = positionsStore()
+    store:saveSetting("positions", Position.remember(store:readSetting("positions"), src, page, pages))
+    store:flush()
 end
 
 local function showMessage(text, timeout)
@@ -166,8 +270,9 @@ local function showMessage(text, timeout)
 end
 
 --- Grave (ou reprend du cache) puis ouvre. Doit tourner dans Trapper:wrap.
--- goto_page : page à rouvrir (changement de réglage pendant la lecture).
-function Verovio:openScore(file, goto_page)
+-- goto_pos : { page, pages } à rouvrir (changement de réglage pendant la lecture). Sinon, la
+-- dernière page lue de cette source (lib/vrv_position.lua).
+function Verovio:openScore(file, goto_pos)
     if self.bin_error then
         showMessage(self.bin_error)
         return
@@ -229,14 +334,20 @@ function Verovio:openScore(file, goto_page)
         end
         doc, summary = res.doc, res.summary
     end
-    self:showDocument(doc, goto_page, summary and (summary .. "\n" .. T(_("Journal : %1"), dir .. "/verovio.log")))
+    self:showDocument(doc, file, goto_pos, summary and (summary .. "\n" .. T(_("Journal : %1"), dir .. "/verovio.log")))
 end
 
-function Verovio:showDocument(doc, goto_page, notice)
+function Verovio:showDocument(doc, source, goto_pos, notice)
     local function after_open(ui)
-        if goto_page and ui and ui.document then
-            local n = math.min(goto_page, ui.document:getPageCount() or goto_page)
-            if n > 1 then ui:handleEvent(Event:new("GotoPage", n)) end
+        if ui and ui.document then
+            local new_pages = ui.document:getPageCount()
+            local n
+            if goto_pos then
+                n = Position.mapPage(goto_pos.page, goto_pos.pages, new_pages)
+            else
+                n = Position.restore(positionsStore():readSetting("positions"), source, new_pages)
+            end
+            if n and n > 1 then ui:handleEvent(Event:new("GotoPage", n)) end
         end
         if notice then showMessage(notice, 6) end
     end
@@ -252,8 +363,8 @@ end
 function Verovio:onSettingsChanged()
     local src = self:currentScoreSource()
     if not src then return end
-    local page = self.ui:getCurrentPage()
-    Trapper:wrap(function() self:openScore(src, page) end)
+    local pos = { page = self.ui:getCurrentPage(), pages = self.ui.document:getPageCount() }
+    Trapper:wrap(function() self:openScore(src, pos) end)
 end
 
 function Verovio:clearCache()

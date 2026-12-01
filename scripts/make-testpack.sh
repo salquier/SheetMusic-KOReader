@@ -34,6 +34,16 @@ cp -r "$SRCDATA/Leipzig" "$SRCDATA/Leipzig.xml" "$SRCDATA/Leipzig.css" "$SRCDATA
 for f in "$ROOT"/corpus/abc/* "$ROOT"/corpus/musicxml/*; do cp "$f" "$P/corpus/"; done
 cp "$ROOT/device/run_on_device.sh" "$P/"
 cp "$ROOT/scripts/svg-flatten.py" "$P/"
+# Licences: Verovio LGPL-3.0 (COPYING.LESSER complète COPYING = GPL-3.0), polices SIL OFL
+mkdir -p "$P/licenses"
+cp "$VEROVIO_SRC/COPYING" "$P/licenses/verovio-COPYING.txt"
+cp "$VEROVIO_SRC/COPYING.LESSER" "$P/licenses/verovio-COPYING.LESSER.txt"
+echo "Verovio $(git -C "$VEROVIO_SRC" describe --tags 2>/dev/null || echo "$VEROVIO_REF") - source: $VEROVIO_REPO (LGPL-3.0). Polices SMuFL (Leipzig, Bravura): SIL Open Font License." > "$P/licenses/NOTICE.txt"
+# Plugin (bonus) prêt à copier dans /mnt/us/koreader/plugins/
+cp -r "$ROOT/verovio.koplugin" "$P/"
+mkdir -p "$P/verovio.koplugin/bin"
+cp "$ARMBIN" "$P/verovio.koplugin/bin/verovio"
+cp -r "$P/data" "$P/verovio.koplugin/data"
 
 render_all() {  # $1=svg|pdf  $2=prefix png (rendu largeur 930 = 1/2 écran)
   local in=$1 out=$2
@@ -87,6 +97,9 @@ Résultats: /mnt/us/verovio-spike/results/run_<date>.log (+ results/out/*.svg)
 variants/<morceau>/ : a_raw.svg (Verovio brut), b_noxlink.svg (--svg-remove-xlink),
   c_flat.svg (sans <use>/<defs>, voir svg-flatten.py), d.pdf (référence)
 scales/ : même morceau en 40/55/70/100/120, en .svg, _flat.svg et .pdf
+verovio.koplugin/ : squelette de plugin (bonus), à copier dans /mnt/us/koreader/plugins/
+licenses/ : licences Verovio (LGPL-3.0) et polices (OFL)
+bin/verovio : binaire dynamique (libstdc++ statique), bin/verovio-static : tout statique (repli)
 png/ : rendus sur PC par MuPDF, LunaSVG (crengine), NanoSVG (visionneuse) et rsvg (référence)
 TXT
 (cd "$ROOT/dist" && rm -f testpack.zip && zip -qr -X testpack.zip testpack -x 'testpack/png/*_rsvg.png')

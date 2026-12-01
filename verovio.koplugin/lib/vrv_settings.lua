@@ -13,11 +13,13 @@ M.SCALE_PRESETS = { 100, 115, 130, 150 }
 M.SCALE_MIN, M.SCALE_MAX = 20, 300          -- bornes de l'option --scale de Verovio : 1..1000, on reste raisonnable
 M.TRANSPOSE_MIN, M.TRANSPOSE_MAX = -12, 12   -- demi-tons
 M.MARGIN_MIN, M.MARGIN_MAX = 0, 300          -- unités Verovio (px SVG avant mise à l'échelle)
+M.CACHE_MAX_MIN, M.CACHE_MAX_MAX = 10, 2000  -- taille maximale du cache, en Mo
 
 M.DEFAULTS = {
     scale = 100,
     transpose = 0,
     margin = 60, -- valeur du spike (--page-margin-* 60)
+    cache_max_mb = 100, -- FINITION.md, section 3
 }
 
 local function clampInt(v, lo, hi, default)
@@ -36,6 +38,7 @@ function M.normalize(t)
         scale = clampInt(t.scale, M.SCALE_MIN, M.SCALE_MAX, M.DEFAULTS.scale),
         transpose = clampInt(t.transpose, M.TRANSPOSE_MIN, M.TRANSPOSE_MAX, M.DEFAULTS.transpose),
         margin = clampInt(t.margin, M.MARGIN_MIN, M.MARGIN_MAX, M.DEFAULTS.margin),
+        cache_max_mb = clampInt(t.cache_max_mb, M.CACHE_MAX_MIN, M.CACHE_MAX_MAX, M.DEFAULTS.cache_max_mb),
     }
 end
 

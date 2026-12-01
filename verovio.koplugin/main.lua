@@ -49,6 +49,12 @@ Corrections, uniquement par événements (aucun monkey-patch) :
    de la source, curseur sur la source, et "lastdir" est corrigé.
  - onCloseDocument (ReaderUI:onClose, readerui.lua:885) : dernière page lue mémorisée par source
    (lib/vrv_position.lua), restaurée à l'ouverture suivante, même après regravure ou vidage du cache.
+
+Purge du cache (FINITION.md, section 3, lib/vrv_purge.lua)
+ - date d'accès écrite à chaque ouverture (atime.txt) ;
+ - purge par taille (LRU) planifiée 2 s après l'affichage (UIManager:scheduleIn), l'entrée ouverte
+   est protégée ; aussi lancée quand on baisse la taille maximale ;
+ - dossiers .tmp orphelins (> 1 h) supprimés une fois par session, au premier init du plugin.
 --]]
 local DataStorage = require("datastorage")
 local DocumentRegistry = require("document/documentregistry")
@@ -68,6 +74,7 @@ local Cache = require("lib/vrv_cache")
 local Cmdline = require("lib/vrv_cmdline")
 local Job = require("lib/vrv_job")
 local Position = require("lib/vrv_position")
+local Purge = require("lib/vrv_purge")
 local Render = require("lib/vrv_render")
 local Settings = require("lib/vrv_settings")
 local Stderr = require("lib/vrv_stderr")
@@ -102,6 +109,7 @@ end
 local verovio_version_cache -- mémoïsé pour la session
 local positions_store -- LuaSettings des dernières pages lues, ouvert à la première utilisation
 local history_cleaned -- nettoyage de l'historique fait une fois par session
+local tmp_cleaned -- .tmp orphelins supprimés une fois par session
 
 local Verovio = WidgetContainer:extend{
     name = PROVIDER_KEY,
@@ -126,6 +134,13 @@ function Verovio:init()
     if not history_cleaned then
         history_cleaned = true
         self:cleanHistory()
+    end
+    if not tmp_cleaned then
+        tmp_cleaned = true
+        UIManager:nextTick(function()
+            local n = Purge.cleanTmp(lfs, self.cache_dir)
+            if n > 0 then logger.info("Verovio: dossiers .tmp orphelins supprimés :", n) end
+        end)
     end
 end
 
@@ -334,6 +349,7 @@ function Verovio:openScore(file, goto_pos)
         end
         doc, summary = res.doc, res.summary
     end
+    Purge.touch(dir) -- date d'accès pour la purge LRU
     self:showDocument(doc, file, goto_pos, summary and (summary .. "\n" .. T(_("Journal : %1"), dir .. "/verovio.log")))
 end
 
@@ -349,6 +365,8 @@ function Verovio:showDocument(doc, source, goto_pos, notice)
             end
             if n and n > 1 then ui:handleEvent(Event:new("GotoPage", n)) end
         end
+        -- Purge après l'affichage, pour ne pas retarder l'ouverture.
+        UIManager:scheduleIn(2, function() self:purgeCache() end)
         if notice then showMessage(notice, 6) end
     end
     if self.ui and self.ui.document then
@@ -365,6 +383,23 @@ function Verovio:onSettingsChanged()
     if not src then return end
     local pos = { page = self.ui:getCurrentPage(), pages = self.ui.document:getPageCount() }
     Trapper:wrap(function() self:openScore(src, pos) end)
+end
+
+--- Purge par taille (LRU). L'entrée du document ouvert n'est jamais supprimée.
+function Verovio:purgeCache()
+    local protected = {}
+    local doc = self.ui and self.ui.document
+    if doc and doc.file then
+        for __, c in ipairs({ self.cache_dir, self.cache_dir_real }) do
+            local entry = Cache.entryDir(doc.file, c)
+            if entry then protected[entry] = true end
+        end
+    end
+    local max_bytes = self:readSettings().cache_max_mb * Purge.MB
+    local n, total = Purge.purge(lfs, self.cache_dir, max_bytes, protected)
+    if n > 0 then
+        logger.info("Verovio: purge du cache,", n, "entrée(s) supprimée(s), reste", math.floor(total / 1024), "Kio")
+    end
 end
 
 function Verovio:clearCache()
@@ -393,7 +428,11 @@ function Verovio:updateSetting(field, value, touchmenu_instance)
     s[field] = value
     self:saveSettings(s)
     if touchmenu_instance then touchmenu_instance:updateItems() end
-    self:onSettingsChanged()
+    if field == "cache_max_mb" then
+        self:purgeCache() -- n'affecte pas la gravure : pas de regravure
+    else
+        self:onSettingsChanged()
+    end
 end
 
 function Verovio:addToMainMenu(menu_items)
@@ -456,6 +495,17 @@ function Verovio:addToMainMenu(menu_items)
                 separator = true,
             },
             {
+                text_func = function()
+                    return T(_("Taille max. du cache : %1 Mo"), self:readSettings().cache_max_mb)
+                end,
+                keep_menu_open = true,
+                callback = function(tmi)
+                    self:spin(_("Taille maximale du cache (Mo)"), self:readSettings().cache_max_mb,
+                        Settings.CACHE_MAX_MIN, Settings.CACHE_MAX_MAX, 10,
+                        function(v) self:updateSetting("cache_max_mb", v, tmi) end)
+                end,
+            },
+            {
                 text = _("Vider le cache des partitions"),
                 keep_menu_open = true,
                 callback = function() self:clearCache() end,
@@ -464,9 +514,12 @@ function Verovio:addToMainMenu(menu_items)
                 text = _("À propos / état"),
                 keep_menu_open = true,
                 callback = function()
-                    showMessage(T(_("Verovio %1\nBinaire : %2\nÉtat : %3\nCache : %4"),
+                    local used = 0
+                    for __, e in ipairs(Purge.scan(lfs, self.cache_dir)) do used = used + e.size end
+                    showMessage(T(_("%1\nBinaire : %2\nÉtat : %3\nCache : %4\nOccupé : %5 Mo sur %6 Mo"),
                         self.bin_error and "?" or self:getVersion(), self.bin,
-                        self.bin_error or _("OK"), self.cache_dir))
+                        self.bin_error or _("OK"), self.cache_dir,
+                        string.format("%.1f", used / Purge.MB), self:readSettings().cache_max_mb))
                 end,
             },
         },

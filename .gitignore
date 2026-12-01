@@ -3,3 +3,4 @@ build/
 build-*/
 dist/testpack/
 dist/*.zip.tmp
+dist/verovio.koplugin/

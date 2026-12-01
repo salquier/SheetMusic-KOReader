@@ -5,4 +5,4 @@ GCC 14.4 de koxtoolchain `kindlehf` (2026.08). `scripts/get-verovio.sh` applique
 tout fichier `*.patch` déposé ici, si besoin à l'avenir.
 
 Seul réglage côté build: `-Wno-psabi` pour masquer les notes ABI de GCC sur ARM
-(« parameter passing for argument of type ... changed in GCC 7.1 »), sans effet sur le binaire.
+("parameter passing for argument of type ... changed in GCC 7.1"), sans effet sur le binaire.

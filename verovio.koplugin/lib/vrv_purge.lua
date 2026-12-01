@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Purge du cache des partitions (FINITION.md, section 3).
 

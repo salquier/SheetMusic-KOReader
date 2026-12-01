@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Spike Verovio sur Kindle Scribe. À lancer depuis le terminal de KOReader:
 #   sh /mnt/us/verovio-spike/run_on_device.sh            (tout le corpus)
 #   sh /mnt/us/verovio-spike/run_on_device.sh <fichier>  (un fichier, chemin absolu)

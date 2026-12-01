@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 -- Test d'intégration : gravure réelle avec un binaire Verovio de l'hôte.
 -- VEROVIO_BIN et VEROVIO_DATA (défauts : build/native/verovio et .ext/verovio/data, voir scripts/build-native.sh).
 -- Ignoré si le binaire est absent.

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Dernière page lue, par fichier source (FINITION.md, section 1, bonus).
 

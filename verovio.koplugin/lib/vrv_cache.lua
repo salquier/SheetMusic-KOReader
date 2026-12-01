@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Clé de cache des partitions gravées. Module pur, testé par spec/vrv_cache_spec.lua.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Aplatit un SVG Verovio pour les moteurs SVG limités (NanoSVG, vieux MuPDF):
  1. remplace chaque <use href="#id"> par une copie du glyphe référencé, puis supprime <defs>;
  2. remplace le <svg class="definition-scale" viewBox=...> imbriqué par un <g transform="scale()">

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Compare chaque rendu PNG au rendu de référence <morceau>__native_rsvg.png.
 Affiche le % de pixels qui diffèrent de plus de 64 niveaux de gris."""
 import glob, os, sys

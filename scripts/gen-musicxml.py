@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Génère le corpus MusicXML du spike (mélodies du domaine public, écrites à la main).
 
 Sorties: corpus/musicxml/01_ode_joie.musicxml, 02_piano_menuet.musicxml, 03_ode_joie_piano.mxl

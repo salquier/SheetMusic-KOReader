@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Analyse de la sortie d'erreur (stderr) de Verovio. Module pur, testé par spec/vrv_stderr_spec.lua.
 

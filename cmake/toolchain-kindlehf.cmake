@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Toolchain CMake pour Kindle firmware >= 5.16.3 (hard-float), koxtoolchain "kindlehf".
 # Usage: cmake -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-kindlehf.cmake -DKOX_ROOT=<.../x-tools/arm-kindlehf-linux-gnueabihf>
 set(CMAKE_SYSTEM_NAME Linux)

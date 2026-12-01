@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Variables communes aux scripts du spike (source ce fichier).
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EXT="${EXT:-$ROOT/.ext}"                       # dépendances téléchargées (non versionnées)

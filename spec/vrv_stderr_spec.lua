@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 local Stderr = require("lib/vrv_stderr")
 
 -- Sortie réelle de Verovio 6.4.1 sur corpus/abc/02_deux_voix.abc (forme), plus une ligne "Output".

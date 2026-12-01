@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Étape "SVG de Verovio vers document affichable" : interface unique (PLUGIN-MVP.md, hypothèse H1).
 

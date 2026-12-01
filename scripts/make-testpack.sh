@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Construit dist/testpack/ et dist/testpack.zip:
 #  - binaire ARM (sous qemu-arm pour générer les sorties) + data/ minimal (Leipzig seul)
 #  - pour chaque fichier du corpus: a_raw.svg, b_noxlink.svg, c_flat.svg, d.pdf

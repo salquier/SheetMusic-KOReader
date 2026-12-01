@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Clone Verovio (shallow) au tag VEROVIO_REF et applique les patches de patches/.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"

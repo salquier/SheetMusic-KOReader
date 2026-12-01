@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Build croisé de la CLI Verovio. Usage: scripts/build-cross.sh [kindlehf]
 set -euo pipefail
 source "$(dirname "$0")/env.sh"

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Plugin Verovio : grave les partitions (ABC, MusicXML, MXL, MEI, Humdrum) avec Verovio
 et les ouvre comme un document multi-pages dans le lecteur.

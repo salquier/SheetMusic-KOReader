@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Pilote l'émulateur KOReader (build Linux x86_64 officiel, voir RAPPORT-MVP.md, étape 0) sous Xvfb.
 #   scripts/emu.sh start [fichier]     lance Xvfb + KOReader (ouvre le fichier s'il est donné)
 #   scripts/emu.sh shot out.png        capture d'écran

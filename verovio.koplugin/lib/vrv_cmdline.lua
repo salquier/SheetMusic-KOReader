@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Construction de la ligne de commande Verovio. Module pur, testé par spec/vrv_cmdline_spec.lua.
 

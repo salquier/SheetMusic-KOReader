@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 -- Configuration luacheck, reprise de celle de KOReader (.luacheckrc de koreader/koreader fea6c1f),
 -- avec la longueur de ligne maximale vérifiée (120).
 std = "luajit"

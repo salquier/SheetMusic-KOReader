@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Produit dist/verovio.koplugin.zip (plugin prêt à copier dans /mnt/us/koreader/plugins/ du Kindle Scribe).
 #
 #   scripts/package-plugin.sh                 -> dist/verovio.koplugin.zip (binaire ARM kindlehf)
@@ -11,7 +12,8 @@
 #                 le dynamique n'a pas pu être testé (RAPPORT.md, question 1).
 #   data/       : data/ minimal (Leipzig + Bravura.xml + text/, RAPPORT.md question 2), depuis
 #                 .ext/verovio/data (scripts/get-verovio.sh) sinon dist/testpack.zip.
-#   licences    : COPYING / COPYING.LESSER de Verovio (LGPL-3.0) + NOTICE.
+#   licences    : LICENSE (AGPL-3.0, code du plugin), NOTICE, README.md et LICENSES/ (Verovio,
+#                 polices, bibliothèques tierces), versionnés dans verovio.koplugin/.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 MODE=zip; HOST_DEST=
@@ -20,8 +22,10 @@ if [ "${1:-}" = "--host" ]; then MODE=host; HOST_DEST="${2:?--host DEST}"; fi
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 P="$WORK/verovio.koplugin"
 mkdir -p "$P/bin" "$P/data" "$P/LICENSES"
-cp "$ROOT/verovio.koplugin/_meta.lua" "$ROOT/verovio.koplugin/main.lua" "$P/"
+cp "$ROOT/verovio.koplugin/_meta.lua" "$ROOT/verovio.koplugin/main.lua" \
+   "$ROOT/verovio.koplugin/LICENSE" "$ROOT/verovio.koplugin/NOTICE" "$ROOT/verovio.koplugin/README.md" "$P/"
 cp -r "$ROOT/verovio.koplugin/lib" "$P/"
+cp "$ROOT"/verovio.koplugin/LICENSES/* "$P/LICENSES/"
 
 TP=
 testpack() { # extrait dist/testpack.zip une fois
@@ -58,20 +62,6 @@ if [ -d "$VEROVIO_SRC/data/Leipzig" ]; then
 else
   testpack; cp -r "$TP/data/." "$P/data/"
 fi
-
-# Licences
-if [ -f "$VEROVIO_SRC/COPYING" ]; then
-  cp "$VEROVIO_SRC/COPYING" "$P/LICENSES/verovio-COPYING.txt"
-  cp "$VEROVIO_SRC/COPYING.LESSER" "$P/LICENSES/verovio-COPYING.LESSER.txt"
-else
-  testpack; cp "$TP/licenses/verovio-COPYING.txt" "$TP/licenses/verovio-COPYING.LESSER.txt" "$P/LICENSES/"
-fi
-cat > "$P/LICENSES/NOTICE.txt" <<EOF
-bin/verovio : $(cat "$P/bin/verovio.version"), LGPL-3.0 (verovio-COPYING.LESSER.txt complète verovio-COPYING.txt).
-Sources : $VEROVIO_REPO, tag $VEROVIO_REF, compilé sans patch (voir patches/ du dépôt du plugin).
-data/ : extrait de data/ de Verovio. Polices SMuFL Leipzig et Bravura (métadonnées) : SIL Open Font License 1.1.
-Le plugin appelle bin/verovio comme exécutable séparé (pas de liaison avec le code Lua).
-EOF
 
 if [ "$MODE" = host ]; then
   rm -rf "$HOST_DEST"; mkdir -p "$(dirname "$HOST_DEST")"; cp -r "$P" "$HOST_DEST"

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Une gravure : lance Verovio, analyse stderr, construit le document via vrv_render, remplit le cache.
 N'utilise que io/os (pas d'API KOReader) : s'exécute tel quel dans le sous-processus de

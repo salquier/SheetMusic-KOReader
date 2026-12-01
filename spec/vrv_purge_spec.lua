@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 local Purge = require("lib/vrv_purge")
 local lfs = require("lfs")
 

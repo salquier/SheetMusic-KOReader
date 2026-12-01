@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Build natif x86_64 de la CLI Verovio (référence pour valider corpus et options).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"

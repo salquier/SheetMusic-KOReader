@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Rendu d'un SVG avec NanoSVG (commit utilisé par KOReader, visionneuse d'images).
 // Usage: nanosvg_render in.svg out.png width
 #include <stdio.h>

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[--
 Réglages globaux du plugin Verovio : valeurs par défaut, préréglages et validation.
 Module pur (aucune dépendance KOReader) : testé par spec/vrv_settings_spec.lua.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Rendu d'un SVG avec LunaSVG v2.3.9 + patches KOReader (moteur SVG de crengine).
 // Sans callback texte: les <text> ne sont pas rendus (crengine les fournit sur l'appareil).
 // Usage: lunasvg_render in.svg out.png width

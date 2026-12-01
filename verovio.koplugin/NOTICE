@@ -1,0 +1,53 @@
+Plugin KOReader "verovio" (verovio.koplugin)
+=============================================
+
+Code du plugin (main.lua, _meta.lua, lib/*.lua) : AGPL-3.0-or-later, voir LICENSE.
+Sources : https://github.com/salquier/SheetMusic-KOReader
+
+Composants tiers distribués dans ce dossier
+-------------------------------------------
+
+bin/verovio
+  Verovio 6.4.1, commit fbe8f4695ab0a123cb096e0cf92354b44f7a2fb8 (tag version-6.4.1).
+  Licence : LGPL-3.0-only (LICENSES/LGPL-3.0-verovio-COPYING.LESSER.txt, qui complète
+  LICENSES/GPL-3.0-verovio-COPYING.txt).
+  Sources : https://github.com/rism-digital/verovio/tree/version-6.4.1
+  Aucun patch n'est appliqué : le binaire est compilé depuis ces sources telles quelles
+  (scripts/get-verovio.sh, scripts/build-cross.sh et patches/README.md du dépôt du plugin).
+  Bibliothèques incluses dans les sources de Verovio et compilées dans le binaire : pugixml (MIT),
+  jsonxx (MIT), miniz-cpp (MIT) et miniz (domaine public), humlib (BSD-2-Clause),
+  midifile (BSD-2-Clause), tuning-library (MIT), crc (domaine public).
+  Notices complètes : LICENSES/THIRD-PARTY-verovio.txt.
+
+  Binaire ARM statique, compilé avec koxtoolchain 2026.08, cible kindlehf
+  (https://github.com/koreader/koxtoolchain/releases/tag/2026.08) : GCC 14.4.0, glibc 2.20.
+  Il contient donc aussi :
+   - la glibc 2.20 (LGPL-2.1-or-later ; le texte de la LGPL-3.0 fourni ici s'applique au titre
+     de l'option "or later"). Sources : https://ftp.gnu.org/gnu/glibc/glibc-2.20.tar.xz
+     Pour relier le binaire avec une autre glibc, recompiler Verovio depuis les sources
+     ci-dessus avec les scripts du dépôt du plugin ;
+   - libstdc++ et libgcc de GCC 14.4.0 (GPL-3.0 avec la GCC Runtime Library Exception 3.1,
+     qui n'impose aucune condition au binaire). Sources : https://gcc.gnu.org/
+
+data/Leipzig/, data/Leipzig.xml, data/Leipzig.css
+  Police SMuFL Leipzig (version 5.2.102 dans Verovio 6.4.1), extraite par Verovio.
+  Licence : SIL Open Font License 1.1 (LICENSES/OFL-1.1-Leipzig.txt).
+  Sources : https://github.com/rism-digital/leipzig
+
+data/Bravura.xml
+  Métadonnées (boîtes englobantes) de la police SMuFL Bravura 1.392, générées par Verovio.
+  Licence : SIL Open Font License 1.1 (LICENSES/OFL-1.1-Bravura.txt).
+  Sources : https://github.com/steinbergmedia/bravura
+
+data/text/
+  Métriques de la police de texte (famille "Times") générées par Verovio, sous la licence de
+  Verovio (LGPL-3.0). Selon fonts/README.md de Verovio, toutes les polices qu'il inclut sont
+  sous SIL Open Font License.
+
+Le plugin appelle bin/verovio comme exécutable séparé : le code Lua n'est lié ni statiquement
+ni dynamiquement à Verovio.
+
+Polices utilisées sans être distribuées
+---------------------------------------
+Les textes des partitions sont dessinés par KOReader avec FreeSerif (GNU FreeFont, GPL-3.0-or-later avec
+exception pour les polices), livrée avec KOReader (fonts/freefont/). Le plugin ne la copie pas.

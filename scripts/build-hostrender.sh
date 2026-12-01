@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Compile sur l'hôte les moteurs SVG embarqués par KOReader, pour tester les variantes:
 #  - LunaSVG v2.3.9 + patches koreader-base (crengine: ouverture d'un .svg comme document)
 #  - NanoSVG ea6a6ac (visionneuse d'images de KOReader)

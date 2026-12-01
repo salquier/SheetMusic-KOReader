@@ -24,6 +24,6 @@ case "${1:-}" in
   shot) import -window root "$2" ;;
   key) shift; for k in "$@"; do xdotool search --sync --onlyvisible --class "" key --clearmodifiers "$k" 2>/dev/null || xdotool key "$k"; sleep "${EMU_KEYWAIT:-2}"; done ;;
   tap) xdotool mousemove "$2" "$3" click 1; sleep "${EMU_KEYWAIT:-2}" ;;
-  stop) pkill -f "$KO/lib/koreader/luajit" 2>/dev/null || pkill -f reader.lua || true; pkill -f "Xvfb $DISP" || true ;;
+  stop) pkill -f "^\./luajit \./reader\.lua" || true; pkill -f "^Xvfb $DISP" || true ;;
   *) sed -n 2,9p "$0"; exit 1 ;;
 esac

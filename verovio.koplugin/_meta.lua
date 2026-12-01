@@ -1,5 +1,6 @@
 local _ = require("gettext")
 return {
+    name = "verovio",
     fullname = _("Verovio (partitions)"),
-    description = _([[Spike: grave une partition ABC/MusicXML/MEI/Humdrum avec Verovio et l'ouvre dans le lecteur.]]),
+    description = _([[Grave les partitions ABC, MusicXML (.musicxml, .mxl), MEI et Humdrum (.krn) avec Verovio et les ouvre comme un livre. Réglages : échelle, transposition, marges.]]),
 }

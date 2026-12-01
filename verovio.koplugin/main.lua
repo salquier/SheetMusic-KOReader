@@ -9,13 +9,13 @@ Ouverture par appui simple (PLUGIN-MVP.md, section 1)
  - DocumentRegistry:addProvider(ext, mimetype, provider, weight)  frontend/document/documentregistry.lua:31
    => filetype_provider[ext] = true : hasProvider(file) est vrai, le gestionnaire de fichiers affiche
       le fichier (file_filter, frontend/apps/filemanager/filemanager.lua:143).
- - Un fournisseur qui a un champ `order` est traité comme "auxiliaire" (documentregistry.lua:192-201) :
+ - Un fournisseur qui a un champ `order` est traité comme "auxiliaire" (documentregistry.lua:91-104) :
    FileManager:openFile appelle alors self[provider.provider]:openFile(file)  filemanager.lua:1616-1631
    (de même depuis le lecteur : frontend/apps/filemanager/filemanagerutil.lua:507-514).
    Notre fournisseur a donc `order` et `provider = "verovio"` = nom du module plugin
    (FileManager:registerModule, filemanager.lua:379).
  - Ceux qui appellent openDocument() sur notre fournisseur (CoverBrowser, BookInfo) passent par un
-   pcall(provider.new, ...) (documentregistry.lua:280) : notre `new` lève une erreur, sans effet.
+   pcall(provider.new, ...) (documentregistry.lua:239) : notre `new` lève une erreur, sans effet.
  - "Ouvrir avec…" : les fournisseurs auxiliaires sont proposés si isFileTypeSupported(file)
    (filemanager.lua:1499-1508). On ne répond vrai que pour .xml (MusicXML non compressé souvent nommé
    .xml) : pour nos extensions enregistrées, le dialogue nous liste déjà (sinon doublon).
@@ -23,7 +23,7 @@ Ouverture par appui simple (PLUGIN-MVP.md, section 1)
 Sous-processus (section 3)
  - Trapper:wrap(func)                                   frontend/ui/trapper.lua:42
  - Trapper:dismissableRunInSubprocess(task, widget)     trapper.lua:500 : fork, annulation par appui
-   sur le message (kill du groupe de processus, base/ffi/util.lua:476, setpgid ligne 401).
+   sur le message (kill(-pid) du groupe de processus, base/ffi/util.lua:484, setpgid ligne 404).
 
 Lecteur
  - ReaderUI:showReader(file, provider, seamless, forced, after_open_callback)  readerui.lua:616
@@ -56,7 +56,7 @@ local Stderr = require("lib/vrv_stderr")
 local PROVIDER_KEY = "verovio"
 local PROVIDER_NAME = _("Verovio (partitions)")
 
--- Extensions ouvertes par appui simple, avec un type MIME (utilisé pour OPDS, documentregistry.lua:44).
+-- Extensions ouvertes par appui simple, avec un type MIME (utilisé pour OPDS, documentregistry.lua:43).
 local EXTENSIONS = {
     { "abc", "text/vnd.abc" },
     { "musicxml", "application/vnd.recordare.musicxml+xml" },

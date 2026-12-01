@@ -4,7 +4,7 @@ Analyse de la sortie d'erreur (stderr) de Verovio. Module pur, testé par spec/v
 Formats produits par Verovio 6.4.1 :
  - "[Warning] <message>"            src/vrv.cpp:134 (LogWarning)
  - "[Error] <message>"              src/vrv.cpp:110 (LogError)
- - "Output written to <fichier>."   tools/main.cpp:365, une ligne par page SVG
+ - "Output written to <fichier>."   tools/main.cpp:368, une ligne par page SVG
  - autres messages fatals de tools/main.cpp, ex. "The file '...' could not be opened."
 --]]
 local M = {}
